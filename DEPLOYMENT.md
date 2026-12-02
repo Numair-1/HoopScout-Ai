@@ -28,7 +28,15 @@ GROQ_MODEL = "openai/gpt-oss-20b"
 
 The app reads owner-managed Streamlit secrets or environment variables, with local `.env` fallback. Keys are not rendered, stored in widget state or accepted from visitors. Raw exceptions are not shown. Keep the existing `.gitignore` rules.
 
-Cloud installs `requirements.txt`; all paths resolve relative to the repository. No database, OS packages, external dataset or paid service is required. Deployment itself has not been performed.
+Cloud installs `requirements.txt`; all paths resolve relative to the repository. No database, OS packages, external dataset or paid service is required. The existing deployment uses `Numair-1/HoopScout-Ai`, branch `main`, entrypoint `app.py`. Pushing this branch makes the upgrade available for Cloud to rebuild; check the app after its rebuild finishes.
+
+## Reliable presentation mode
+
+Choose **Local analytics (no API)**, set manual filters, review and approve. This produces the same Pandas ranking without a key or AI findings. **Player explorer** also works entirely offline, including profile cards, radar comparisons and salary charts. Natural-language interpretation still requires Groq. After an API failure, **Prepare local analytics fallback** switches modes; manually check the filters and approve again.
+
+Completed identical AI requests are reused within the session. New AI runs share a per-process lock and at least a 60-second cooldown; a longer numeric provider `retry-after` is respected. There are no automatic rate-limit retries. These controls reduce repeated requests but cannot guarantee availability under account-wide or daily quotas. Restarting the app resets this local guard.
+
+On an API failure, expand the sanitized provider diagnostics and execution trace. Available quota type, numeric limit/reset headers, redacted provider message and successful-call token usage help diagnose the next failure. Never share secrets or raw provider exceptions. The old generic error did not record enough information to identify the historical quota. See [upgrade verification](reports/dashboard_upgrade.md).
 
 Official instructions: [Deploy an app](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy), [private secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management).
 

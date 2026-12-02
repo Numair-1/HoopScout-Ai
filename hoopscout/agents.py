@@ -128,6 +128,12 @@ def records(frame):
     return json.loads(frame.to_json(orient="records", double_precision=12))
 
 
+def compact_fact(fact):
+    """Only send decision-relevant evidence; keep full-precision originals locally."""
+    return {k: round(v, 4) if isinstance(v, float) else v for k, v in fact.items()
+            if k not in {"player_id", "player_name", "category", "interpretation", "reference_min", "reference_max"}}
+
+
 def build_evidence(ranking, filters):
     """All statements and financial arithmetic come from Python, not the LLM."""
     facts = {}
@@ -214,6 +220,7 @@ class RecruitmentSystem:
             if not isinstance(request, str) or not request.strip() or len(request) > 4000:
                 raise ServiceError("invalid_request")
             client = self.client if self.client is not None else GroqClient()
+            result["api_usage"] = getattr(client, "usage", [])
             data = load_players() if players is None else players.copy(deep=True)
             if "season" not in data or not data.season.eq("2022-23").all():
                 raise ServiceError("invalid_dataset")
@@ -247,7 +254,7 @@ class RecruitmentSystem:
             ids = ranking.players.player_id.tolist()
             def context(categories):
                 return {"filters": filters,
-                        "facts": {fid: fact for fid, fact in facts.items() if fact["category"] in categories},
+                        "facts": {fid: compact_fact(fact) for fid, fact in facts.items() if fact["category"] in categories},
                         "choices": {pid: {c: options[c] for c in categories} for pid, options in choices.items()}}
 
             payload = context(["strength", "weakness", "suitability", "affordability", "value"])
@@ -293,7 +300,7 @@ class RecruitmentSystem:
                     raise ValueError("ineligible_recommendation")
 
             manager = ask("manager", "Review the original request, Scout filters, analyst evidence and flags. Check omitted/misinterpreted requirements and unsupported findings. If unresolved, requirements_match=false, provide a clarification question, conflicts from allowed codes, and empty ranked_ids/recommended_id/evidence_ids. Otherwise requirements_match=true, clarification='', conflicts=[], preserve exact analytics ranked_ids and recommend the first player. Cite at least that player's score and budget evidence IDs. The deterministic ranking is authoritative; no invented facts or reordered ranks.",
-                          {"request": request, **payload, "original_limits": original_limits,
+                          {"request": request, "filters": filters, "facts": payload["facts"], "original_limits": original_limits,
                            "eligible_players": records(ranking.players[["player_id", "player_name", "position", "age", "salary", "gp", "ranking_score"]]),
                            "normalization_note": "Python converts strict integer limits to inclusive ceil(bound)-1; normalized filters are intentional.",
                            "ranked_ids": ids, "performance": performance,

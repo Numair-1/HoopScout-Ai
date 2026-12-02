@@ -10,6 +10,8 @@ University Agentic AI project for NBA scouting and recruitment. **Phases 1–4:*
 
 Use natural language or manual filters, review the prepared request, approve it, then run recruitment. Results include the top five players, comparison, performance-versus-salary chart, agent findings and execution traces. Review or comparison changes do not call Groq. See [local setup and Streamlit Cloud deployment](DEPLOYMENT.md) for installation and private API-key configuration.
 
+The dark dashboard also includes **Local analytics (no API)** with approved manual filters and an API-free **Player explorer** with profile cards and radar comparisons. AI requests use compact evidence, session reuse and cooldown protection. See the [upgrade report](reports/dashboard_upgrade.md) for verification and limitations.
+
 ## Structure
 
 ```text

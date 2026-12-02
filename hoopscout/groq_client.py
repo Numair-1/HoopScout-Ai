@@ -28,13 +28,10 @@ class ServiceError(Exception):
 
 
 def safe_error_details(error):
-    """Only provider diagnostic fields, never headers, requests or generated text."""
+    """Redacted provider diagnostics and allowlisted numeric quota headers only."""
     body = getattr(error, "body", None)
-    if not isinstance(body, dict):
-        return {}
-    body = body.get("error", body)
-    if not isinstance(body, dict):
-        return {}
+    body = body.get("error", body) if isinstance(body, dict) else {}
+    body = body if isinstance(body, dict) else {}
     details = {}
     for field in ("code", "type", "param", "message"):
         value = body.get(field)
@@ -43,11 +40,30 @@ def safe_error_details(error):
             if key:
                 value = value.replace(key, "[REDACTED]")
             details[field] = re.sub(r"gsk_[A-Za-z0-9_-]+", "[REDACTED]", value)[:1000]
+    response = getattr(error, "response", None)
+    headers = getattr(response, "headers", {}) or {}
+    for name in ("retry-after", "x-ratelimit-limit-requests", "x-ratelimit-remaining-requests",
+                 "x-ratelimit-reset-requests", "x-ratelimit-limit-tokens",
+                 "x-ratelimit-remaining-tokens", "x-ratelimit-reset-tokens"):
+        value = headers.get(name)
+        # Quota headers should contain only durations/numbers, never arbitrary text.
+        if isinstance(value, str) and re.fullmatch(r"[0-9. msdh:-]{1,80}", value):
+            details[name] = value
+    message = details.get("message", "").lower()
+    if getattr(error, "status_code", None) == 429:
+        details["limit_type"] = next((label for label, pattern in (
+            ("input_tokens_per_minute", r"input tokens per minute|\bitpm\b"),
+            ("output_tokens_per_minute", r"output tokens per minute|\botpm\b"),
+            ("tokens_per_minute", r"tokens per minute|\btpm\b"),
+            ("tokens_per_day", r"tokens per day|\btpd\b"),
+            ("requests_per_minute", r"requests per minute|\brpm\b"),
+            ("requests_per_day", r"requests per day|\brpd\b")) if re.search(pattern, message)), "unspecified")
     return details
 
 
 class GroqClient:
     def __init__(self):
+        self.usage = []
         try:
             load_env()
         except (OSError, UnicodeError):
@@ -70,13 +86,19 @@ class GroqClient:
     def complete(self, role, system, payload, schema):
         import json
         try:
+            options = {"reasoning_effort": "low"} if self.model.startswith("openai/gpt-oss-") else {}
             response = self.client.chat.completions.create(
-                model=self.model, temperature=0, max_completion_tokens=2200,
+                model=self.model, temperature=0, max_completion_tokens=1400,
                 messages=[{"role": "system", "content": system},
-                          {"role": "user", "content": json.dumps(payload, allow_nan=False)}],
+                          {"role": "user", "content": json.dumps(payload, allow_nan=False, separators=(",", ":"))}],
                 response_format={"type": "json_schema", "json_schema": {
                     "name": role, "strict": True, "schema": schema}},
+                **options,
             )
+            usage = getattr(response, "usage", None)
+            if usage is not None and hasattr(self, "usage"):
+                self.usage.append({"agent": role, **{key: getattr(usage, key) for key in
+                    ("prompt_tokens", "completion_tokens", "total_tokens") if type(getattr(usage, key, None)) is int}})
             choice = response.choices[0]
             if choice.finish_reason != "stop" or choice.message.tool_calls:
                 raise ServiceError("invalid_response")

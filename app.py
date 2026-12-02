@@ -1,5 +1,6 @@
 """Streamlit interface for the verified HoopScout AI backend."""
 import os
+import html
 
 import pandas as pd
 import plotly.express as px
@@ -9,6 +10,7 @@ from hoopscout.agents import NOTICE, RecruitmentSystem, redact
 from hoopscout.analytics import STYLES, compare_players, rank_players
 from hoopscout.data import load_players
 from hoopscout.groq_client import load_env
+from hoopscout.dashboard import ApiGate, execute_ai, local_result, radar_chart, salary_chart
 
 st.set_page_config(page_title="HoopScout AI", page_icon="🏀", layout="wide")
 
@@ -16,6 +18,51 @@ st.set_page_config(page_title="HoopScout AI", page_icon="🏀", layout="wide")
 @st.cache_data(show_spinner=False)
 def dataset():
     return load_players()
+
+
+@st.cache_resource
+def api_gate():
+    return ApiGate()
+
+
+def design():
+    st.markdown("""<style>
+    .stApp {background:radial-gradient(ellipse at 90% 0%,#162943 0%,#0A1323 55%);}
+    .block-container {max-width:1440px;padding-top:4rem;}
+    h1 {font-weight:800!important;letter-spacing:-1.7px!important;}
+    h2,h3 {letter-spacing:-.5px;}
+    [data-testid="stSidebar"] {background:#0D192B;border-right:1px solid #22314A;}
+    [data-testid="stMetric"] {background:#101E33;border:1px solid #263650;padding:16px;border-radius:12px;}
+    [data-testid="stForm"] {background:#101D31;border:1px solid #2A3C56;border-radius:16px;}
+    .eyebrow {color:#50DDC4;letter-spacing:2px;font-size:12px;font-weight:700;margin-bottom:8px;}
+    .profile {background:linear-gradient(145deg,#182B45,#111F34);border:1px solid #30425C;
+      border-top:3px solid #50DDC4;border-radius:14px;padding:20px;margin-bottom:18px;min-height:230px;}
+    .profile h3 {font-size:21px;margin:9px 0 4px;color:#F1F5FB;}
+    .profile .meta {color:#A9BCD4;font-size:13px;}
+    .profile .salary {color:#FFAC76;font-size:19px;font-weight:700;margin:12px 0;}
+    .stat-grid {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:15px;border-top:1px solid #30425C;padding-top:13px;}
+    .stat-grid b {display:block;color:#F2F7FF;font-size:18px;}.stat-grid span{font-size:10px;color:#A9BCD4;letter-spacing:.6px;}
+    .rank-badge{color:#50DDC4;font-size:12px;font-weight:700;letter-spacing:1px;}
+    </style>""", unsafe_allow_html=True)
+
+
+def profile_cards(frame):
+    for start in range(0, min(len(frame), 5), 3):
+        columns = st.columns(min(3, len(frame) - start))
+        for col, (_, player) in zip(columns, frame.iloc[start:start + 3].iterrows()):
+            def stat(key, percent=False):
+                value = player.get(key)
+                return "—" if pd.isna(value) else f"{value * (100 if percent else 1):.1f}" + ("%" if percent else "")
+            with col:
+                name = html.escape(str(player.player_name))
+                meta = html.escape(f"{player.team}  ·  {player.position}  ·  Age {int(player.age)}")
+                score = f" · SCORE {player.ranking_score:.1f}" if "ranking_score" in player else ""
+                st.markdown(f'''<div class="profile"><div class="rank-badge">#{start + columns.index(col) + 1}{score}</div>
+                  <h3>{name}</h3><div class="meta">{meta}</div><div class="salary">${player.salary:,.0f}</div>
+                  <div class="meta">{int(player.gp)} games · historical annual salary</div>
+                  <div class="stat-grid"><div><b>{stat('pts')}</b><span>PPG</span></div>
+                  <div><b>{stat('trb')}</b><span>RPG</span></div><div><b>{stat('ast')}</b><span>APG</span></div>
+                  <div><b>{stat('3p_pct', True)}</b><span>3P%</span></div></div></div>''', unsafe_allow_html=True)
 
 
 def configure_credentials():
@@ -44,9 +91,9 @@ def player_table(frame):
     display = frame[columns].copy()
     if "3p_pct" in display:
         display["3p_pct"] = display["3p_pct"] * 100
-    st.dataframe(display, hide_index=True, use_container_width=True, column_config={
+    st.dataframe(display, hide_index=True, width="stretch", column_config={
         "rank": "Rank", "player_name": "Player", "position": "Position", "age": "Age", "gp": "Games",
-        "salary": st.column_config.NumberColumn("Salary (USD)", format="$%,d"),
+        "salary": st.column_config.NumberColumn("Salary (USD)", format="dollar"),
         "ranking_score": st.column_config.NumberColumn("Score / 100", format="%.2f"),
         "3p_pct": st.column_config.NumberColumn("3P %", format="%.1f%%"),
         "pts": "PTS", "ast": "AST", "trb": "REB", "stl": "STL", "blk": "BLK", "3p": "3PM",
@@ -71,6 +118,9 @@ def evidence_text(fact):
 
 def show_findings(result):
     st.subheader("Agent findings")
+    if result.get("mode") == "local":
+        st.info("Local analytics only. The four AI agents were not called; these are deterministic Pandas rankings, not AI-reviewed recommendations.")
+        return
     outputs = result.get("agent_outputs", {})
     names = {p["player_id"]: p["player_name"] for p in result.get("shortlist", [])}
     facts = result.get("evidence", {})
@@ -111,17 +161,16 @@ def show_result(result, players):
     status = result.get("status")
     if status == "completed":
         shortlist = pd.DataFrame(result["shortlist"])
-        st.success(f"{len(shortlist)} verified recommendations · {result['filters']['style']}")
+        label = "Local analytics · no API calls" if result.get("mode") == "local" else "Four-agent reviewed shortlist"
+        st.success(f"{label} · {result['filters']['style']}")
+        if result.get("reused"):
+            st.caption("Reused this session's identical completed request. No new API calls.")
+        profile_cards(shortlist)
         player_table(shortlist)
         st.caption("Box-score statistics are per game. Scores reflect the selected style, not a probability of success.")
         st.subheader("Performance versus salary")
-        figure = px.scatter(shortlist, x="salary", y="ranking_score", color="position",
-                            hover_name="player_name", hover_data=["age", "gp"],
-                            labels={"salary": "Historical salary (USD)", "ranking_score": "Style score / 100", "position": "Position"})
-        figure.update_traces(marker_size=13)
-        figure.update_layout(height=360, margin=dict(l=10, r=10, t=10, b=10))
-        figure.update_xaxes(tickprefix="$", tickformat="~s")
-        st.plotly_chart(figure, use_container_width=True)
+        st.plotly_chart(salary_chart(shortlist), width="stretch")
+        st.caption("Bubble size = games played. Score reflects the selected statistical style; salary is not part of the score.")
         st.subheader("Compare players")
         names = dict(zip(shortlist.player_id, shortlist.player_name))
         selected = st.multiselect("Players to compare", list(names), default=list(names)[:2],
@@ -130,10 +179,12 @@ def show_result(result, players):
             comparison = compare_players(players, selected, result["filters"]["style"],
                                          min_games=result["filters"]["min_games"])
             player_table(comparison.players)
+            st.plotly_chart(radar_chart(players, selected, result["filters"]["min_games"]), width="stretch")
+            st.caption("Radar: observed-stat percentiles among players meeting the games threshold, up to four players. Missing values stay missing. These are not ranking-score components; three-point raw values are fractions.")
         else:
             st.caption("Select at least two players to compare.")
         with st.expander("Scoring breakdowns"):
-            st.dataframe(pd.DataFrame(result["breakdown"]), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame(result["breakdown"]), hide_index=True, width="stretch")
     elif status == "clarification":
         st.warning(result.get("question", "Please clarify your recruitment requirements."))
         st.caption("Update the request, prepare it again, and approve the revised request.")
@@ -142,10 +193,19 @@ def show_result(result, players):
     else:
         messages = {"missing_api_key": "Configure GROQ_API_KEY privately in .env or Streamlit Cloud Secrets.",
                     "rate_limit": "Groq's free-tier limit was reached. Wait before preparing another run.",
+                    "local_cooldown": "AI runs are temporarily paused to protect the free-tier quota. Local analytics remains available.",
+                    "busy": "Another AI run is active. Use local analytics or return shortly.",
                     "authentication": "The configured Groq key was rejected. Check the server's private configuration.",
                     "verification_failed": "The agent output could not be verified. No recommendation was published."}
         st.error(messages.get(result.get("error"), "Recruitment could not complete. No recommendation was published. Please check configuration or try again later."))
         st.caption("Status: " + result.get("error", "unexpected_error"))
+        if result.get("provider_error"):
+            with st.expander("Sanitized provider diagnostics"):
+                st.json(result["provider_error"])
+                st.caption("Only provider-supplied limits are shown. An unspecified limit is not assumed to be TPM.")
+        if result.get("error") in {"rate_limit", "local_cooldown", "busy", "missing_api_key", "api_error", "authentication", "model_or_request_error", "access_denied"}:
+            st.button("Prepare local analytics fallback", on_click=prepare_fallback)
+            st.caption("Review manual filters before running locally. Natural-language requirements are never guessed or silently relaxed.")
     if result.get("unscored"):
         with st.expander("Players excluded for missing statistics"):
             st.dataframe(pd.DataFrame(result["unscored"])[["player_name", "missing_metrics"]], hide_index=True)
@@ -155,21 +215,95 @@ def show_result(result, players):
         if result.get("flags"):
             st.write("Verification flags")
             st.json(result["flags"])
+        if result.get("api_usage"):
+            st.write("Reported API usage")
+            st.dataframe(pd.DataFrame(result["api_usage"]), hide_index=True)
+
+
+def clear_approval():
+    st.session_state.pop("pending", None)
+    st.session_state.approved = False
+
+
+def prepare_fallback():
+    clear_approval()
+    st.session_state.engine = "Local analytics (no API)"
+
+
+def explorer(players):
+    st.subheader("Player explorer")
+    st.caption("Interactive local analytics. No API key, tokens or AI calls required.")
+    a, b, c = st.columns([2, 1, 1])
+    query = a.text_input("Search player", placeholder="Player name")
+    position = b.multiselect("Explore positions", ["PG", "SG", "SF", "PF", "C"])
+    style = c.selectbox("Explore style", list(STYLES), index=5)
+    d, e, f = st.columns(3)
+    salary = d.slider("Salary ceiling ($M)", 0.0, 50.0, 50.0, 0.5)
+    age = e.slider("Age ceiling", 19, 45, 45)
+    games = f.slider("Games minimum", 0, 82, 20)
+    ranking = rank_players(players, style, position=position or None, max_salary=salary * 1e6, max_age=age, min_games=games, top_n=len(players))
+    frame = ranking.players
+    if query.strip():
+        frame = frame.loc[frame.player_name.str.contains(query.strip(), case=False, regex=False)]
+    st.caption(f"{len(frame)} matching players · {len(ranking.unscored)} eligible players lack required style statistics")
+    if frame.empty:
+        st.info("No players match these filters. Try a higher budget or lower games threshold.")
+        return
+    st.plotly_chart(salary_chart(frame), width="stretch")
+    player_table(frame)
+    names = dict(zip(frame.player_id, frame.player_name))
+    selected = st.multiselect("Explore comparison (up to four)", list(names), default=list(names)[:2], format_func=names.get, max_selections=4)
+    if selected:
+        profile_cards(frame.loc[frame.player_id.isin(selected)])
+    if len(selected) >= 2:
+        st.plotly_chart(radar_chart(players, selected, games), width="stretch")
+        st.caption("Radar shows cohort percentiles, not absolute ability. Gaps indicate unavailable statistics.")
 
 
 def main():
+    design()
+    st.markdown('<div class="eyebrow">2022–23 · NBA SCOUTING WORKSPACE</div>', unsafe_allow_html=True)
     st.title("HoopScout AI")
-    st.write("A focused recruitment shortlist, supported by statistics and four specialized agents.")
-    st.caption(NOTICE)
+    st.write("Find the right fit. Back every decision with evidence.")
     try:
         ready = configure_credentials()
         players = dataset()
     except Exception:
         st.error("Could not load the dataset or private configuration. Check data/processed/players.csv and your server settings.")
         return
+    with st.sidebar:
+        st.markdown("## 🏀 HoopScout\nSCOUTING & RECRUITMENT")
+        page = st.radio("Workspace", ["Recruitment", "Player explorer", "About & data"])
+        st.divider()
+        st.caption("DATA SNAPSHOT")
+        st.write("2022–23 NBA season")
+        st.caption(f"{len(players)} players · 6 playing styles")
+        st.caption("Local analytics always available. AI uses the app owner's Groq quota.")
+    st.caption(NOTICE)
+    if page == "About & data":
+        st.subheader("Evidence before opinion")
+        st.write("Rankings use the existing weighted Pandas engine. Missing statistics are not invented. Defense metrics are incomplete box-score proxies, and value ratios are heuristics.")
+        st.write("Shooting heatmaps are not included: this dataset contains no shot coordinates. Public shot-data candidates need player-identity and court-coordinate validation before integration.")
+        st.link_button("Shot-data candidate reviewed", "https://github.com/brendanwilliam/nbaplays_2022-2023")
+        st.info("Local mode performs statistical ranking only. AI mode retains Scout, Performance Analyst, Financial Analyst and Recruitment Manager, with human approval before execution.")
+        return
+    if page == "Player explorer":
+        explorer(players)
+        return
+    a, b, c = st.columns(3)
+    a.metric("Players in database", len(players))
+    b.metric("Statistical playing styles", len(STYLES))
+    c.metric("Historical season", "2022–23")
     if not ready:
-        st.warning("AI execution is unavailable until the app owner configures GROQ_API_KEY privately. You can still prepare a request.")
-    mode = st.radio("Recruitment input", ["Natural language", "Manual filters"], horizontal=True)
+        st.info("Groq is not configured. Choose Local analytics to build a shortlist without API calls.")
+    engine = st.radio("Execution mode", ["AI agents (Groq)", "Local analytics (no API)"], horizontal=True, key="engine", on_change=clear_approval)
+    if engine == "AI agents (Groq)":
+        mode = st.radio("Recruitment input", ["Natural language", "Manual filters"], horizontal=True, on_change=clear_approval)
+        if api_gate().remaining:
+            st.caption(f"AI quota protection: approximately {api_gate().remaining}s before a new uncached run. Local analytics and cached results remain available.")
+    else:
+        mode = "Manual filters"
+        st.info("Local analytics · no AI agents or API calls. Set and approve your filters below.")
     with st.form("recruitment_request"):
         filters = None
         if mode == "Natural language":
@@ -193,23 +327,28 @@ def main():
         if not request.strip():
             st.warning("Enter a recruitment request before reviewing.")
         else:
-            st.session_state.pending = {"request": request.strip(), "filters": filters}
+            st.session_state.pending = {"request": request.strip(), "filters": filters, "engine": engine}
             st.session_state.approved = False
     pending = st.session_state.get("pending")
     if pending:
         st.subheader("Review and approve")
         st.text(pending["request"])
-        st.caption("Execution sends this request and relevant historical statistics to Groq. Normally four calls, with at most one correction call. Editing the form does not change this prepared request until you select Review request again.")
+        is_local = pending["engine"] == "Local analytics (no API)"
+        st.caption("Execution: " + pending["engine"])
+        st.caption("Local mode stays on the server and makes no API calls. AI mode sends the request and selected historical evidence to Groq, with four calls and at most one correction. Review again after editing your draft.")
         approved = st.checkbox("I approve this request and authorize recruitment execution.", key="approved")
-        execute = st.button("Run recruitment", type="primary", disabled=not approved or not ready)
+        execute = st.button("Run recruitment", type="primary", disabled=not approved or (not is_local and not ready))
         if execute:
             # Consume approval first; comparison changes and reruns never repeat API work.
             st.session_state.pop("pending", None)
             st.session_state.executed_request = pending["request"]
             st.session_state.run_number = st.session_state.get("run_number", 0) + 1
-            with st.spinner("Scout, Performance, Financial and Manager agents are reviewing the request…"):
+            with st.spinner("Calculating local rankings…" if is_local else "The four agents are reviewing your request…"):
                 try:
-                    result = RecruitmentSystem().run(pending["request"], players)
+                    if is_local:
+                        result = local_result(players, pending["filters"])
+                    else:
+                        result = execute_ai(pending["request"], players, api_gate(), st.session_state.setdefault("ai_cache", {}))
                     if result.get("status") == "completed" and pending["filters"] is not None:
                         expected = rank_players(players, **pending["filters"])
                         actual_filters = result.get("filters", {})
