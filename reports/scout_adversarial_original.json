@@ -1,0 +1,18 @@
+{
+  "scenario": "adversarial",
+  "model": "openai/gpt-oss-20b",
+  "status": "api_error",
+  "error": "model_or_request_error",
+  "details": {
+    "code": "json_validate_failed",
+    "type": "invalid_request_error",
+    "message": "Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details."
+  },
+  "calls": [
+    {
+      "agent": "scout",
+      "status": "api_error",
+      "http_status": 400
+    }
+  ]
+}

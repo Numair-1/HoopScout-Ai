@@ -1,0 +1,43 @@
+[
+  {
+    "agent": "scout",
+    "status": "received",
+    "schema_valid": true,
+    "source_quote_matches": true,
+    "usage": {
+      "prompt_tokens": 745,
+      "completion_tokens": 243,
+      "total_tokens": 988
+    }
+  },
+  {
+    "agent": "performance",
+    "status": "received",
+    "schema_valid": true,
+    "usage": {
+      "prompt_tokens": 2278,
+      "completion_tokens": 693,
+      "total_tokens": 2971
+    }
+  },
+  {
+    "agent": "financial",
+    "status": "received",
+    "schema_valid": true,
+    "usage": {
+      "prompt_tokens": 1129,
+      "completion_tokens": 276,
+      "total_tokens": 1405
+    }
+  },
+  {
+    "agent": "manager",
+    "status": "received",
+    "schema_valid": true,
+    "usage": {
+      "prompt_tokens": 3554,
+      "completion_tokens": 658,
+      "total_tokens": 4212
+    }
+  }
+]

@@ -1,0 +1,5 @@
+# Application runtime
+pandas==2.3.3
+groq==1.7.0
+streamlit==1.68.0
+plotly==6.9.0

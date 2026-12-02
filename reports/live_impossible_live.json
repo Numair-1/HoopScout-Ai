@@ -1,0 +1,92 @@
+{
+  "scenario": "impossible",
+  "request": "Find a player earning less than $1,000 annually.",
+  "model": "openai/gpt-oss-20b",
+  "calls": [
+    {
+      "agent": "scout",
+      "status": "received",
+      "usage": {
+        "prompt_tokens": 577,
+        "completion_tokens": 710,
+        "total_tokens": 1287
+      }
+    },
+    {
+      "agent": "scout",
+      "status": "received",
+      "usage": {
+        "prompt_tokens": 605,
+        "completion_tokens": 640,
+        "total_tokens": 1245
+      }
+    }
+  ],
+  "checks": {
+    "traces_recorded": true,
+    "historical_notice": true,
+    "dataset_values_match": true,
+    "no_dataset_match": true,
+    "empty_result": false
+  },
+  "result": {
+    "status": "error",
+    "notice": "Historical 2022\u201323 NBA data only. Salaries are presumed annual USD; not current availability, NBA salary-cap compliance or trade eligibility. Defense metrics are incomplete box-score proxies; value ratios are heuristics.",
+    "trace": [
+      {
+        "step": 1,
+        "agent": "scout",
+        "action": "groq_completion",
+        "status": "started",
+        "decision": "Request structured decision"
+      },
+      {
+        "step": 2,
+        "agent": "scout",
+        "action": "verify_output",
+        "status": "failed",
+        "decision": "unsupported_or_invalid_output"
+      },
+      {
+        "step": 3,
+        "agent": "scout",
+        "action": "revision",
+        "status": "started",
+        "decision": "Use the single shared revision attempt"
+      },
+      {
+        "step": 4,
+        "agent": "scout",
+        "action": "groq_completion",
+        "status": "started",
+        "decision": "Request structured decision"
+      },
+      {
+        "step": 5,
+        "agent": "scout",
+        "action": "verify_output",
+        "status": "failed",
+        "decision": "unsupported_or_invalid_output"
+      },
+      {
+        "step": 6,
+        "agent": "scout",
+        "action": "stop",
+        "status": "error",
+        "decision": "verification_failed"
+      }
+    ],
+    "flags": [
+      {
+        "agent": "scout",
+        "issue": "unsupported_or_invalid_output"
+      },
+      {
+        "agent": "scout",
+        "issue": "unsupported_or_invalid_output"
+      }
+    ],
+    "error": "verification_failed",
+    "message": "Output verification failed after the single revision budget; no recommendation published."
+  }
+}

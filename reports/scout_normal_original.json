@@ -1,0 +1,44 @@
+{
+  "scenario": "normal",
+  "model": "openai/gpt-oss-20b",
+  "answer": {
+    "filters": {
+      "max_age": 27,
+      "max_salary": 15000000,
+      "min_games": 20,
+      "position": [
+        "SG"
+      ],
+      "style": "three-point shooting"
+    },
+    "clarification": "",
+    "evidence": {
+      "max_age": "",
+      "max_salary": "",
+      "min_games": "",
+      "position": "",
+      "style": ""
+    }
+  },
+  "status": "validation_failed",
+  "validation_error": "missing_extraction_evidence:max_age",
+  "calls": [
+    {
+      "agent": "scout",
+      "status": "received",
+      "schema_valid": true,
+      "evidence_quotes_match": {
+        "max_age": true,
+        "max_salary": true,
+        "min_games": true,
+        "position": true,
+        "style": true
+      },
+      "usage": {
+        "prompt_tokens": 586,
+        "completion_tokens": 476,
+        "total_tokens": 1062
+      }
+    }
+  ]
+}

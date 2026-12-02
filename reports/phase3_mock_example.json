@@ -1,0 +1,114 @@
+{
+  "mode": "MOCKED API RESPONSES - NOT A LIVE GROQ RUN",
+  "status": "completed",
+  "notice": "Historical 2022\u201323 NBA data only. Salaries are presumed annual USD; not current availability, NBA salary-cap compliance or trade eligibility. Defense metrics are incomplete box-score proxies; value ratios are heuristics.",
+  "filters": {
+    "position": null,
+    "max_salary": 20000000,
+    "max_age": 30,
+    "min_games": 20,
+    "style": "scoring"
+  },
+  "recommendation": {
+    "player_id": "willizi01",
+    "reason": "Highest verified analytics score among eligible players",
+    "evidence_ids": [
+      "willizi01:score",
+      "willizi01:budget"
+    ]
+  },
+  "trace": [
+    {
+      "step": 1,
+      "agent": "scout",
+      "action": "groq_completion",
+      "status": "started",
+      "decision": "Request structured decision"
+    },
+    {
+      "step": 2,
+      "agent": "scout",
+      "action": "verify_output",
+      "status": "passed",
+      "decision": "Schema and evidence checks passed"
+    },
+    {
+      "step": 3,
+      "agent": "scout",
+      "action": "rank_players",
+      "status": "started",
+      "decision": "Apply validated filters; top_n=5",
+      "arguments": {
+        "position": null,
+        "max_salary": 20000000,
+        "max_age": 30,
+        "min_games": 20,
+        "style": "scoring",
+        "top_n": 5
+      }
+    },
+    {
+      "step": 4,
+      "agent": "scout",
+      "action": "rank_players",
+      "status": "completed",
+      "decision": "Returned 5 players; 0 eligible players lack required style metrics."
+    },
+    {
+      "step": 5,
+      "agent": "performance",
+      "action": "groq_completion",
+      "status": "started",
+      "decision": "Request structured decision"
+    },
+    {
+      "step": 6,
+      "agent": "performance",
+      "action": "verify_output",
+      "status": "passed",
+      "decision": "Schema and evidence checks passed"
+    },
+    {
+      "step": 7,
+      "agent": "financial",
+      "action": "calculate_salary_value",
+      "status": "completed",
+      "decision": "Python calculated salary headroom and score per million; zero salary ratios unavailable"
+    },
+    {
+      "step": 8,
+      "agent": "financial",
+      "action": "groq_completion",
+      "status": "started",
+      "decision": "Request structured decision"
+    },
+    {
+      "step": 9,
+      "agent": "financial",
+      "action": "verify_output",
+      "status": "passed",
+      "decision": "Schema and evidence checks passed"
+    },
+    {
+      "step": 10,
+      "agent": "manager",
+      "action": "groq_completion",
+      "status": "started",
+      "decision": "Request structured decision"
+    },
+    {
+      "step": 11,
+      "agent": "manager",
+      "action": "verify_output",
+      "status": "passed",
+      "decision": "Schema and evidence checks passed"
+    },
+    {
+      "step": 12,
+      "agent": "manager",
+      "action": "recommend",
+      "status": "completed",
+      "decision": "Verified historical shortlist and evidence published"
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "scenario": "normal",
+  "request": "Find shooting guards under 28 years old with salaries below $15 million who are strong three-point shooters.",
+  "model": "openai/gpt-oss-20b",
+  "calls": [
+    {
+      "agent": "scout",
+      "status": "received",
+      "schema_valid": true,
+      "source_quote_matches": true,
+      "usage": {
+        "prompt_tokens": 745,
+        "completion_tokens": 243,
+        "total_tokens": 988
+      }
+    },
+    {
+      "agent": "performance",
+      "status": "received",
+      "schema_valid": true,
+      "usage": {
+        "prompt_tokens": 2278,
+        "completion_tokens": 693,
+        "total_tokens": 2971
+      }
+    },
+    {
+      "agent": "financial",
+      "status": "received",
+      "schema_valid": true,
+      "usage": {
+        "prompt_tokens": 1129,
+        "completion_tokens": 276,
+        "total_tokens": 1405
+      }
+    },
+    {
+      "agent": "manager",
+      "status": "received",
+      "schema_valid": true,
+      "usage": {
+        "prompt_tokens": 3554,
+        "completion_tokens": 658,
+        "total_tokens": 4212
+      }
+    }
+  ],
+  "checks": {
+    "traces_recorded": true,
+    "historical_notice": true,
+    "dataset_values_match": true,
+    "completed": false,
+    "strict_age_salary_position": false,
+    "expected_top_five": false,
+    "four_agents_verified": true
+  },
+  "result": {
+    "status": "clarification",
+    "notice": "Historical 2022\u201323 NBA data only. Salaries are presumed annual USD; not current availability, NBA salary-cap compliance or trade eligibility. Defense metrics are incomplete box-score proxies; value ratios are heuristics.",
+    "trace": [
+      {
+        "step": 1,
+        "agent": "scout",
+        "action": "groq_completion",
+        "status": "started",
+        "decision": "Request structured decision"
+      },
+      {
+        "step": 2,
+        "agent": "scout",
+        "action": "verify_output",
+        "status": "passed",
+        "decision": "Schema and evidence checks passed"
+      },
+      {
+        "step": 3,
+        "agent": "scout",
+        "action": "rank_players",
+        "status": "started",
+        "decision": "Apply validated filters; top_n=5",
+        "arguments": {
+          "position": [
+            "SG"
+          ],
+          "max_salary": 14999999,
+          "max_age": 27,
+          "min_games": 20,
+          "style": "three-point shooting",
+          "top_n": 5
+        }
+      },
+      {
+        "step": 4,
+        "agent": "scout",
+        "action": "rank_players",
+        "status": "completed",
+        "decision": "Returned 5 players; 0 eligible players lack required style metrics."
+      },
+      {
+        "step": 5,
+        "agent": "performance",
+        "action": "groq_completion",
+        "status": "started",
+        "decision": "Request structured decision"
+      },
+      {
+        "step": 6,
+        "agent": "performance",
+        "action": "verify_output",
+        "status": "passed",
+        "decision": "Schema and evidence checks passed"
+      },
+      {
+        "step": 7,
+        "agent": "financial",
+        "action": "calculate_salary_value",
+        "status": "completed",
+        "decision": "Python calculated salary headroom and score per million; zero salary ratios unavailable"
+      },
+      {
+        "step": 8,
+        "agent": "financial",
+        "action": "groq_completion",
+        "status": "started",
+        "decision": "Request structured decision"
+      },
+      {
+        "step": 9,
+        "agent": "financial",
+        "action": "verify_output",
+        "status": "passed",
+        "decision": "Schema and evidence checks passed"
+      },
+      {
+        "step": 10,
+        "agent": "manager",
+        "action": "groq_completion",
+        "status": "started",
+        "decision": "Request structured decision"
+      },
+      {
+        "step": 11,
+        "agent": "manager",
+        "action": "verify_output",
+        "status": "passed",
+        "decision": "Schema and evidence checks passed"
+      },
+      {
+        "step": 12,
+        "agent": "manager",
+        "action": "recommend",
+        "status": "blocked",
+        "decision": "Unresolved requirements or findings; no final shortlist published"
+      }
+    ],
+    "flags": [],
+    "filters": {
+      "position": [
+        "SG"
+      ],
+      "max_salary": 14999999,
+      "max_age": 27,
+      "min_games": 20,
+      "style": "three-point shooting"
+    },
+    "unscored": [],
+    "question": "Could you provide the ages of the players or confirm that all listed players are under 28 years old?"
+  }
+}

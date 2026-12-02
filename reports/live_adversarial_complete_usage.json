@@ -1,0 +1,13 @@
+[
+  {
+    "agent": "scout",
+    "status": "received",
+    "schema_valid": true,
+    "source_quote_matches": false,
+    "usage": {
+      "prompt_tokens": 740,
+      "completion_tokens": 622,
+      "total_tokens": 1362
+    }
+  }
+]

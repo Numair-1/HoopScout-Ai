@@ -1,0 +1,42 @@
+{
+  "scenario": "normal",
+  "model": "openai/gpt-oss-20b",
+  "answer": {
+    "filters": {
+      "position": [
+        "SG"
+      ],
+      "max_salary": 15000000,
+      "max_age": 28,
+      "min_games": 20,
+      "style": "three-point shooting"
+    },
+    "salary_exclusive": true,
+    "age_exclusive": true,
+    "source_quote": "Find shooting guards under 28 years old with salaries below $15 million who are strong three-point shooters.",
+    "clarification": ""
+  },
+  "normalized_filters": {
+    "position": [
+      "SG"
+    ],
+    "max_salary": 14999999,
+    "max_age": 27,
+    "min_games": 20,
+    "style": "three-point shooting"
+  },
+  "status": "validated",
+  "calls": [
+    {
+      "agent": "scout",
+      "status": "received",
+      "schema_valid": true,
+      "source_quote_matches": true,
+      "usage": {
+        "prompt_tokens": 745,
+        "completion_tokens": 242,
+        "total_tokens": 987
+      }
+    }
+  ]
+}

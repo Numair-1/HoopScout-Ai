@@ -1,0 +1,44 @@
+{
+  "scenario": "normal",
+  "request": "Find shooting guards under 28 years old with salaries below $15 million who are strong three-point shooters.",
+  "model": "openai/gpt-oss-20b",
+  "calls": [
+    {
+      "agent": "scout",
+      "status": "api_error",
+      "http_status": null
+    }
+  ],
+  "checks": {
+    "traces_recorded": true,
+    "historical_notice": true,
+    "dataset_values_match": true,
+    "completed": false,
+    "strict_age_salary_position": false,
+    "expected_top_five": false,
+    "four_agents_verified": false
+  },
+  "result": {
+    "status": "error",
+    "notice": "Historical 2022\u201323 NBA data only. Salaries are presumed annual USD; not current availability, NBA salary-cap compliance or trade eligibility. Defense metrics are incomplete box-score proxies; value ratios are heuristics.",
+    "trace": [
+      {
+        "step": 1,
+        "agent": "scout",
+        "action": "groq_completion",
+        "status": "started",
+        "decision": "Request structured decision"
+      },
+      {
+        "step": 2,
+        "agent": "scout",
+        "action": "stop",
+        "status": "error",
+        "decision": "api_error"
+      }
+    ],
+    "flags": [],
+    "error": "api_error",
+    "message": "No final recommendation. Check API configuration or retry later; rate limits are not automatically retried."
+  }
+}

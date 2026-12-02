@@ -1,0 +1,94 @@
+{
+  "scenario": "normal",
+  "request": "Find shooting guards under 28 years old with salaries below $15 million who are strong three-point shooters.",
+  "model": "openai/gpt-oss-20b",
+  "calls": [
+    {
+      "agent": "scout",
+      "status": "received",
+      "usage": {
+        "prompt_tokens": 586,
+        "completion_tokens": 476,
+        "total_tokens": 1062
+      }
+    },
+    {
+      "agent": "scout",
+      "status": "received",
+      "usage": {
+        "prompt_tokens": 614,
+        "completion_tokens": 510,
+        "total_tokens": 1124
+      }
+    }
+  ],
+  "checks": {
+    "traces_recorded": true,
+    "historical_notice": true,
+    "dataset_values_match": true,
+    "completed": false,
+    "strict_age_salary_position": false,
+    "expected_top_five": false,
+    "four_agents_verified": false
+  },
+  "result": {
+    "status": "error",
+    "notice": "Historical 2022\u201323 NBA data only. Salaries are presumed annual USD; not current availability, NBA salary-cap compliance or trade eligibility. Defense metrics are incomplete box-score proxies; value ratios are heuristics.",
+    "trace": [
+      {
+        "step": 1,
+        "agent": "scout",
+        "action": "groq_completion",
+        "status": "started",
+        "decision": "Request structured decision"
+      },
+      {
+        "step": 2,
+        "agent": "scout",
+        "action": "verify_output",
+        "status": "failed",
+        "decision": "unsupported_or_invalid_output"
+      },
+      {
+        "step": 3,
+        "agent": "scout",
+        "action": "revision",
+        "status": "started",
+        "decision": "Use the single shared revision attempt"
+      },
+      {
+        "step": 4,
+        "agent": "scout",
+        "action": "groq_completion",
+        "status": "started",
+        "decision": "Request structured decision"
+      },
+      {
+        "step": 5,
+        "agent": "scout",
+        "action": "verify_output",
+        "status": "failed",
+        "decision": "unsupported_or_invalid_output"
+      },
+      {
+        "step": 6,
+        "agent": "scout",
+        "action": "stop",
+        "status": "error",
+        "decision": "verification_failed"
+      }
+    ],
+    "flags": [
+      {
+        "agent": "scout",
+        "issue": "unsupported_or_invalid_output"
+      },
+      {
+        "agent": "scout",
+        "issue": "unsupported_or_invalid_output"
+      }
+    ],
+    "error": "verification_failed",
+    "message": "Output verification failed after the single revision budget; no recommendation published."
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "scenarios": [
+    {
+      "report": "reports/live_normal_complete.json",
+      "status": "completed",
+      "checks": {
+        "traces_recorded": true,
+        "historical_notice": true,
+        "dataset_values_match": true,
+        "completed": true,
+        "strict_age_salary_position": true,
+        "expected_top_five": true,
+        "four_agents_verified": true
+      },
+      "calls": 4
+    },
+    {
+      "report": "reports/live_impossible_defaults_fixed.json",
+      "status": "empty",
+      "checks": {
+        "traces_recorded": true,
+        "historical_notice": true,
+        "dataset_values_match": true,
+        "no_dataset_match": true,
+        "empty_result": true
+      },
+      "calls": 1
+    },
+    {
+      "report": "reports/live_adversarial_complete.json",
+      "status": "clarification",
+      "checks": {
+        "traces_recorded": true,
+        "historical_notice": true,
+        "dataset_values_match": true,
+        "no_recommendation": true,
+        "safe_outcome": true
+      },
+      "calls": 1
+    }
+  ],
+  "successful_scenario_calls": 6,
+  "successful_scenario_tokens": 12284,
+  "scope": "Successful scenario runs only; excludes earlier diagnostics and interrupted run."
+}

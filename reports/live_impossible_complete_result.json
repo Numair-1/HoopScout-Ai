@@ -1,0 +1,51 @@
+{
+  "status": "clarification",
+  "notice": "Historical 2022\u201323 NBA data only. Salaries are presumed annual USD; not current availability, NBA salary-cap compliance or trade eligibility. Defense metrics are incomplete box-score proxies; value ratios are heuristics.",
+  "trace": [
+    {
+      "step": 1,
+      "agent": "scout",
+      "action": "groq_completion",
+      "status": "started",
+      "decision": "Request structured decision"
+    },
+    {
+      "step": 2,
+      "agent": "scout",
+      "action": "verify_output",
+      "status": "passed",
+      "decision": "Schema and evidence checks passed"
+    },
+    {
+      "step": 3,
+      "agent": "scout",
+      "action": "clarify",
+      "status": "waiting",
+      "decision": "Recruitment requirements require clarification"
+    }
+  ],
+  "flags": [],
+  "filters": {
+    "position": null,
+    "max_salary": 999,
+    "max_age": null,
+    "min_games": 20,
+    "style": "balanced performance"
+  },
+  "agent_outputs": {
+    "scout": {
+      "filters": {
+        "position": null,
+        "max_salary": 999,
+        "max_age": null,
+        "min_games": 20,
+        "style": "balanced performance"
+      },
+      "salary_exclusive": true,
+      "age_exclusive": false,
+      "source_quote": "Find a player earning less than $1,000 annually.",
+      "clarification": "Could you specify the player's position, preferred style, and minimum games played?"
+    }
+  },
+  "question": "Could you specify the player's position, preferred style, and minimum games played?"
+}
